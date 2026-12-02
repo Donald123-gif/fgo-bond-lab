@@ -177,7 +177,7 @@ if (typeof document!=='undefined') {
    const load=async url=>{const r=await fetch(url);if(!r.ok)throw Error('读取资料失败，请重试。');return r;};
    let data=D;
    if(region!==D.region){
-    const raw=(await (await load(region==='CN'?'data.js?v=20':'data-jp.js?v=20')).text()).trim();
+    const raw=(await (await load(region==='CN'?'data.js?v=20261202':'data-jp.js?v=20261202')).text()).trim();
     const prefix='globalThis.FGO_DATA=';
     if(!raw.startsWith(prefix)||!raw.endsWith(';'))throw Error('服务器资料格式错误。');
     data=JSON.parse(raw.slice(prefix.length,-1));

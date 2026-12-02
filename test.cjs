@@ -78,6 +78,26 @@ const jpEffect = chaoticKnights.effects.find(effect => effect.mlb);
 assert.equal(jpEffect.rate, 20);
 assert.ok(matches([301, 2858], jpEffect));
 assert.equal(matches([301], jpEffect), false);
+// December exchange CEs must be selectable and score the correct recipients.
+for (const [catalog, id, eligible, ineligible] of [
+ [cnCatalog, 2509, 700100, 700200], // Heracles (Chaotic), Lancelot (Lawful)
+ [jpCatalog, 2722, 700200, 100100], // Berserker Lancelot, Saber Altria
+]) {
+ const card = catalog.ces.find(ce => ce.id === id);
+ assert.ok(catalog.catalogCes.some(ce => ce.id === id && ce.effectTypes.includes('bond')));
+ assert.equal(card.cost, 12);
+ for (const [mlb, expected] of [[false, 1040], [true, 1200]]) {
+  const e = card.effects.find(effect => effect.mlb === mlb);
+  for (const [servantId, value] of [[eligible, expected], [ineligible, 1000]]) {
+   const servant = catalog.servants.find(s => s.id === servantId);
+   const form = servant.variants[0], equipped = {...card, e};
+   const opts = {base:1000, tea:1};
+   assert.equal(gain(servant, form, [equipped], [], opts, false).value, value);
+   assert.equal(gain(servant, form, [], [equipped], opts, false).value, value);
+  }
+ }
+}
+assert.ok(!cnCatalog.catalogCes.some(ce => ce.id === 2722));
 assert.equal(jpCatalog.masterCosts[200], 118);
 console.log('Regional snapshots, JP search alias, conditional CE and Master Cost passed.');
 
