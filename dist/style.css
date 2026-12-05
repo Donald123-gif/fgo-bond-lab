@@ -179,39 +179,43 @@ h1 span { color: var(--gold-light); }
 .slot-bond b { color: var(--gold-light); font-size: 23px; line-height: 1.25; font-weight: 700; text-shadow: 0 0 12px #d9b45b30; }
 .slot-bond small { margin-top: 4px; color: #8de6f4; font-size: 9px; }
 .board-form {
-  margin: 3px 0 6px;
-  border: 1px solid #efcd7b;
+  margin: 3px 0 5px;
+  border: 1px solid #354a61;
+  border-inline-start: 2px solid #9c875c;
   border-radius: 2px;
-  background: #101d30;
-  box-shadow: 0 2px 7px #0007;
+  background: linear-gradient(110deg, #15263b, #0c192b);
 }
 .board-form > summary {
   position: relative;
-  display: grid;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
   align-content: center;
-  gap: 2px;
-  min-height: 48px;
-  padding: 5px 22px 6px 9px;
+  gap: 2px 7px;
+  min-height: 32px;
+  padding: 4px 21px 4px 8px;
   list-style: none;
-  color: #21180a;
-  background: linear-gradient(110deg, #fff1bd, #edcd83 60%, #d8ad5e);
+  color: var(--text-muted);
 }
 .board-form > summary::-webkit-details-marker { display: none; }
 .board-form > summary::after {
   content: '';
   position: absolute;
-  right: 10px;
-  top: calc(50% - 5px);
-  width: 7px;
-  height: 7px;
+  right: 9px;
+  top: calc(50% - 4px);
+  width: 6px;
+  height: 6px;
   border: solid currentColor;
-  border-width: 0 2px 2px 0;
+  border-width: 0 1px 1px 0;
   transform: rotate(45deg);
 }
 .board-form[open] > summary::after { top: calc(50% - 1px); transform: rotate(225deg); }
-.form-caption { font-size: 12px; font-weight: 650; line-height: 1.25; letter-spacing: .08em; }
-.board-form strong { font-size: 18px; font-weight: 750; line-height: 1.25; overflow-wrap: anywhere; }
-.form-reasons { padding: 7px 9px; color: var(--text-main); font-size: 13px; line-height: 1.6; overflow-wrap: anywhere; }
+.form-caption { font-size: 12px; font-weight: 400; white-space: nowrap; }
+.board-form strong { min-width: 0; color: #e9dfc5; font-size: 14px; font-weight: 600; line-height: 1.45; overflow-wrap: anywhere; }
+.form-reasons { padding: 6px 8px; border-top: 1px solid #354a61; color: #c1cfdf; font-size: 13px; line-height: 1.6; overflow-wrap: anywhere; }
+@media (pointer: coarse), (max-width: 700px) {
+  .board-form > summary { min-height: 44px; }
+}
 .form-reasons p { margin: 0; }
 .form-reasons p + p { margin-top: 5px; }
 .form-details { margin-top: 8px; color: var(--text-muted); font-size: 10px; }
