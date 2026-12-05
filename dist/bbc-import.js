@@ -22,12 +22,11 @@ const BBCImport = (() => {
   assert(plain(s)&&plain(s.inputs)&&Array.isArray(s.order)&&s.order.length===6&&
    new Set(s.order).size===6&&s.order.every(i=>num(i)&&i<=5));
   for(const k of ['owned','locked','maxed','bond15'])assert((k==='bond15' && s[k]===undefined) || Array.isArray(s[k])&&s[k].every(num));
-  for(const k of ['forms','svtLevels','ceLevels','ceMlb','ces'])assert(s[k]===undefined||map(s[k]));
+  for(const k of ['svtLevels','ceLevels','ceMlb','ces'])assert(s[k]===undefined||map(s[k]));
   for(const k of ['svtLevels','ceLevels'])assert(Object.values(s[k]||{}).every(v=>num(v)&&v<=120));
   assert(Object.values(s.ceMlb||{}).every(flag));
   assert(Object.values(s.ces||{}).every(v=>plain(v)&&flags(v,['enabled','mlb','required'])));
   const form=v=>typeof v==='string'&&/^[a-zA-Z0-9_-]+$/.test(v);
-  assert(Object.values(s.forms||{}).every(form));
   assert(Array.isArray(s.manualSlots)&&s.manualSlots.length===5&&s.manualSlots.every(v=>plain(v)&&num(v.servantId)&&num(v.ceId)&&(!v.autoForm||form(v.autoForm))&&flags(v,['autoCE','autoServant','servantLocked','ceLocked','reservedCombat'])));
   for(const k of ['supportServant','supportCombatCe','resolvedReward'])assert(s[k]==null||num(s[k]));
   assert(flags(s,['supportCeLocked','supportServantLocked','advancedOpen','supportPinnedAuto']));
@@ -42,7 +41,7 @@ const BBCImport = (() => {
   }
   assert(+s.inputs.count>=1&&+s.inputs.count<=5);
   const out={};
-  for(const k of ['owned','locked','maxed','bond15','forms','svtLevels','ceLevels','ceMlb','order','ces','manualSlots','inputs','supportServant','supportCombatCe','resolvedReward','autoSupport','supportCeLocked','supportServantLocked','supportPinnedAuto','portraits','advancedOpen'])
+  for(const k of ['owned','locked','maxed','bond15','svtLevels','ceLevels','ceMlb','order','ces','manualSlots','inputs','supportServant','supportCombatCe','resolvedReward','autoSupport','supportCeLocked','supportServantLocked','supportPinnedAuto','portraits','advancedOpen'])
    if(s[k]!==undefined)out[k]=structuredClone(s[k]);
   return out;
  }
@@ -66,6 +65,8 @@ const BBCImport = (() => {
   const rich=ext?.region===region && ext.version===1;
   if(ext&&!rich)warnings.push('网页快照版本或服务器不匹配，按 BBC 队伍字段读取。');
   const s=rich?checkedSettings(ext.settings):structuredClone(previous);
+  delete s.forms;
+  for (const slot of s.manualSlots || []) delete slot.autoForm;
   if(!rich)repairLegacyCount(s);
   const serv=new Map(data.servants.map(c=>[c.id,c]));
   const ce=new Map(data.catalogCes.map(c=>[c.id,c]));
@@ -96,12 +97,12 @@ const BBCImport = (() => {
   const oldParty=rich?ext.party:[];
   const party=keys.map((k,i)=>{
    const name=cfg[k];
-   let id=byName.get(name),form;
+   let id=byName.get(name);
    if(!id && name)id=data.servants.find(c=>c.name===name||c.aliases?.includes(name))?.id;
-   if(id===800101||id===800102){form=id===800101?'costume800140':'costume800190';id=800100;}
-   if(rich&&!changed(k)){id=oldParty[i].servantId;form=oldParty[i].form;}
+   if(id===800101||id===800102)id=800100;
+   if(rich&&!changed(k))id=oldParty[i].servantId;
    if(id&&!serv.has(id)||name&&!id){warnings.push('第'+(i+1)+'位「'+name+'」在本服未匹配，已留空。');id=0;}
-   return {id:id||0,form};
+   return {id:id||0};
   });
   if(lineChanged){
    const own=party.filter((p,i)=>i!==assist&&p.id);
@@ -115,8 +116,6 @@ const BBCImport = (() => {
     if(!p.id)return inactive++;
     const idx=active++,old=oldSlots.find(o=>o.servantId===p.id);
     s.manualSlots[idx]=old?{...old}:{...vacant(),servantId:p.id,servantLocked:true};
-    if(p.id===800100 && (!rich||changed(keys[i]))) (s.forms||={})[p.id]=p.form||'base';
-    else if(p.form&&!old && serv.get(p.id).variants.some(v=>v.key===p.form)) (s.forms||={})[p.id]=p.form;
     return idx;
    });
    // BBC specifies occupied positions, not how many servants the solver should field.

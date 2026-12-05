@@ -149,8 +149,6 @@ h1 span { color: var(--gold-light); }
 .servant-level { display: flex; align-items: center; gap: 4px; height: 26px; margin: 6px 0; color: var(--gold-light); font-size: 10px; }
 .servant-level input { width: 45px; min-height: 23px; padding: 1px 3px; font-size: 10px; }
 .servant-level small { margin-left: auto; color: #93acc9; font-size: 8px; }
-.slot-form { display: block; width: 100%; height: 30px; min-height: 30px; margin: 5px 0; padding: 4px; font-size: 9px; }
-.slot-form.placeholder { display: flex; align-items: center; justify-content: center; color: #8fa5c0; font-size: 9px; }
 
 /* Recessed equipment sockets and the emerald limit-break indicator. */
 .equipment-row { position: relative; margin-top: 7px; }
@@ -503,10 +501,10 @@ dialog #toast { position: absolute; }
   .party-slot .servant-slot, .party-slot [data-pick="ce"], .party-slot [data-pick="support"] { touch-action: pan-x pan-y pinch-zoom; }
   .touch-reorder .party-slot .servant-slot, .touch-reorder .party-slot [data-pick="ce"], .touch-reorder .party-slot [data-pick="support"] { touch-action: none; }
   .position-lock, .drag-handle, .close-button { min-width: 44px; min-height: 44px; }
-  .grand-toggle, .party-footer button, .slot-form:not(.placeholder), .filter-option > span { min-height: 44px; }
+  .grand-toggle, .party-footer button, .filter-option > span { min-height: 44px; }
   .servant-level { height: auto; min-height: 40px; }
   .servant-level input { min-height: 38px; font-size: 16px; width: 52px; }
-  .slot-form, .settings input:not([type=checkbox]), .settings select, #pickerSearch, #pickerSort { font-size: 16px; }
+  .settings input:not([type=checkbox]), .settings select, #pickerSearch, #pickerSort { font-size: 16px; }
   .mobile-dock { display: grid; grid-template-columns: 1fr 1fr 1fr 1.6fr; gap: 4px; position: fixed; inset: auto 0 0; z-index: 9; padding: 6px max(10px, env(safe-area-inset-right)) calc(6px + env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left)); border-top: 1px solid #998456; background: #08172c; box-shadow: 0 -4px 16px #03081388; }
   .mobile-dock button { min-height: 44px; padding: 4px; font-size: 14px; }
   #mobileCalculate { background: var(--gold-gradient); color: #201b15; font-weight: 700; }

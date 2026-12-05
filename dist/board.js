@@ -1,12 +1,12 @@
 let dragClickUntil=0;
-function decorateBoard(){
+function decorateBoard(preview){
  const rows=[...$('partyGrid').children],on=$('grandMode').value!=='off';
  rows.forEach((el,pos)=>{const idx=state.order[pos],support=idx===5,sl=state.manualSlots[idx],s=getSvt(support?state.supportServant:sl.servantId);el.dataset.position=pos;el.dataset.member=idx;el.classList.add(pos<3?'main-member':'sub-member');el.querySelector('.slot-number').insertAdjacentHTML('afterbegin',`<button class="drag-handle" data-drag="${pos}" title="拖动换位；也可点击两个手柄交换" aria-label="移动第${pos+1}位">⠿ ${pos+1}</button>`);const num=el.querySelector('.slot-number');[...num.childNodes].filter(n=>n.nodeType===3).forEach(n=>n.remove());if(s){el.querySelector('.servant-slot').insertAdjacentHTML('afterend',`<label class="servant-level">Lv.<input type="number" min="1" max="120" value="${state.svtLevels[s.id]||1}" data-svt-level="${s.id}" aria-label="${esc(s.name)}等级"><small>${support?'助战':sl.autoServant?'自动补全':'已固定'}</small></label>`)}else el.querySelector('.servant-slot').insertAdjacentHTML('afterend','<div class="servant-level"><small>等待选择</small></div>');});
  rows.forEach((el,pos)=>{const idx=state.order[pos],sl=state.manualSlots[idx],support=idx===5,sv=getSvt(support?state.supportServant:sl.servantId),ce=ceAt(idx);
  function lockButton(kind,locked,hasItem){return `<button class="position-lock ${locked?'locked':''}" data-lock="${kind}" aria-pressed="${locked}" ${hasItem?'':'disabled'} title="${locked?'解除':'启用'}${kind==='servant'?'从者':'礼装'}位置锁定（约束最优计算）" aria-label="${pos+1}号${kind==='servant'?'从者':'礼装'}位置锁定">${locked?'🔒':'🔓'}</button>`}
  el.querySelector('.slot-number').insertAdjacentHTML('beforeend',lockButton('servant',!!(support?state.supportServantLocked:sl.servantLocked),!!sv));el.querySelector('.equipment-label').insertAdjacentHTML('beforeend',lockButton('ce',ce.locked,!!ce.id));
  });
- updateBoardTotals();
+ updateBoardTotals(preview);
 }
 function bondDetails(g, o, capped) {
  const fmt = n => n.toLocaleString();
@@ -21,17 +21,43 @@ function bondDetails(g, o, capped) {
   ${effects ? '<ul>' + effects + '</ul>' : ''}
   <p>本场共 ${fmt(g.value)} 点，比关卡基础多 ${fmt(g.value - o.base)} 点。</p></details>`;
 }
-function updateBoardTotals(){
+function boardPreview(){
  const on=$('grandMode').value!=='off',reward=on?getBond($('grandReward').value==='auto'?state.resolvedReward:$('grandReward').value):null;
  const ces=state.manualSlots.filter((s,i)=>i<+$('count').value).map(sl=>getBond(sl.ceId)).filter(Boolean);if(reward)ces.push(reward);
  const effects=ces.map(c=>({...c,e:BondSolver.effect(c,state.ces[c.id]?.mlb??true)}));const support=[];
  for(const [id,mlb,label] of [[supportCeId('support'),$('supportMlb').checked,'助战普通槽'],[on&&$('supportGrand').checked?supportCeId('supportReward'):0,$('supportRewardMlb').checked,'助战报酬槽']]){const c=getBond(id);if(c)support.push({...c,e:BondSolver.effect(c,mlb),sourceLabel:label+' · '+c.name})}
  const guides = state.manualSlots.slice(0, +$('count').value).filter(slot => state.bond15.includes(slot.servantId)).length;
- const o={guides,order:state.order,base:+$('base').value,extra:+$('extra').value,tea:+$('tea').value};let cost=+$('reserveCost').value,total=0,number=0,rates=[];
- for(const [idx,sl] of state.manualSlots.entries()){const el=$('partyGrid').querySelector(`[data-member="${idx}"]`),s=getSvt(sl.servantId);if(idx>=+$('count').value)continue;cost+=getCE(sl.ceId)?.cost||0;if(!s)continue;number++;const v=s.variants.find(v=>v.key===(state.forms[s.id]&&state.forms[s.id]!=='auto'?state.forms[s.id]:sl.autoForm))||s.variants[0];cost+=v.cost;
- const g=BondSolver.gain({...s,maxed:state.maxed.includes(s.id)},v,effects,support,o,state.order.indexOf(idx)<3);total+=g.value;rates.push(g.rate);
- el.insertAdjacentHTML('beforeend',`<div class="slot-bond"><b>${g.value.toLocaleString()}</b><small>站位 +${g.positionRate}% · 效果 +${g.rate}%${g.flat?' · +'+g.flat+' 点':''}</small></div>${bondDetails(g,o,state.maxed.includes(s.id))}<div class="board-form">${esc(v.label)}</div>`);
- if(typeof formDetails==='function')el.insertAdjacentHTML('beforeend',formDetails(s,v,{...inputs(),support:supportCeId('support'),supportReward:supportCeId('supportReward'),ces:state.ces},{ces:ces.filter(c=>c!==reward).map(c=>c.id),grandReward:reward?.id||0}));
+ const slots = state.manualSlots.slice(0, +$('count').value);
+ const equipmentCost = slots.reduce((cost,sl) => cost + (getCE(sl.ceId)?.cost || 0), +$('reserveCost').value);
+ const settings = {guides, order:state.order, base:+$('base').value, extra:+$('extra').value,
+  tea:+$('tea').value, costumes:$('costumes').checked};
+ const members = slots.flatMap((slot,i) => {
+  const s = getSvt(slot.servantId);
+  if (!s) return [];
+  return [{servant:{...s, maxed:state.maxed.includes(s.id)}, front:state.order.indexOf(i)<3,
+   priority:$('objective').value==='target' && state.locked.includes(s.id)}];
+ });
+ const rows = BondSolver.boardForms(members,effects,support,settings,+$('cost').value-equipmentCost);
+ return {rows,settings,equipmentCost,effects:[...effects,...support]};
+}
+function updateBoardTotals({rows,settings:o,equipmentCost,effects}){
+ let cost=equipmentCost,total=0,number=rows.size,rates=[];
+ const guides=o.guides;
+ for(const [id,{form,gain:g,recommended}] of rows) {
+  const s=getSvt(id),idx=state.manualSlots.findIndex(slot=>slot.servantId===id);
+  const el=$('partyGrid').querySelector(`[data-member="${idx}"]`);
+  cost+=form.cost;total+=g.value;rates.push(g.rate);
+  el.insertAdjacentHTML('beforeend',`<div class="slot-bond"><b>${g.value.toLocaleString()}</b><small>站位 +${g.positionRate}% · 效果 +${g.rate}%${g.flat?' · +'+g.flat+' 点':''}</small></div>${bondDetails(g,o,state.maxed.includes(id))}`);
+  if (!recommended.length) continue;
+  const labels=recommended.map(v=>v.label.replace('（特性相同）','')).join(' / ');
+  const forms=BondSolver.availableForms(s,o.costumes);
+  const reasons=effects.flatMap(c=>{
+   const applies=v=>BondSolver.matches(v.traits,c.e);
+   if(forms.every(v=>applies(v)===applies(form)))return [];
+   return [`<p>${esc(c.sourceLabel||c.name)} · 生效：${forms.filter(applies).map(v=>esc(v.label)).join('、')}</p>`];
+  });
+  if(forms.some(v=>v.cost!==form.cost))reasons.push(`<p>推荐形态占用 COST ${form.cost}。</p>`);
+  el.insertAdjacentHTML('beforeend',`<div class="board-form">推荐灵基 · ${esc(labels)}</div><details class="form-details"><summary>推荐依据</summary>${reasons.join('')}</details>`);
  }
  $('fixedCost').textContent=`COST ${cost} / ${$('cost').value}`;$('fixedCost').classList.toggle('over-cost',cost>+$('cost').value);
  $('resultBody').innerHTML=`<div><small>队伍 COST</small><b class="${cost>+$('cost').value?'over-cost':''}">${cost}<em> / ${$('cost').value}</em></b></div><div><small>${number<+$('count').value?'已选成员':'全队'}牵绊 / 次</small><b>${total.toLocaleString()}</b></div><div><small>成员效果加成${guides?'（含绊15 +'+guides*BondSolver.GUIDANCE_RATE+'%）':''}</small><b>${rates.length?Math.min(...rates)+'–'+Math.max(...rates):0}%</b></div><div><small>编队</small><b>${number} + 1<em> 助战</em></b></div>`;

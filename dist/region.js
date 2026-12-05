@@ -37,9 +37,9 @@
   const portraits = await fetch('portraits-' + region + '.json?v=15');
   if (!portraits.ok) throw Error('portrait catalog unavailable');
   globalThis.FGO_PORTRAITS = await portraits.json();
-  await load('bbc-import.js?v=2');
-  for (const file of ['app','picker','results','teams']) await load(file + (file === 'app' ? '.js?v=23' : '.js?v=20'));
-  await load('bbc.js?v=3');
+  await load('bbc-import.js?v=20261205');
+  for (const file of ['app','picker','results','teams']) await load(file + '.js?v=20261205');
+  await load('bbc.js?v=20261205');
   if (FGO_DATA.masterCosts) document.getElementById('level').max = Math.max(...Object.keys(FGO_DATA.masterCosts).map(Number));
   document.querySelector('main').inert = false;
   document.querySelector('.mobile-dock').inert = false;

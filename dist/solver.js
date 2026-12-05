@@ -40,6 +40,40 @@ function gain(s, variant, ces, support, o, front) {
  return {id:s.id, variant:variant.key, cost:variant.cost, front, value,
   positionRate, positionBase, rawRate, rate, ratePoints, flat, sources};
 }
+function availableForms(servant, costumes) {
+ return servant.variants.filter(v => costumes || !v.key.startsWith('costume'));
+}
+
+// The board already has a party and equipment. Compare only the remaining
+// form choices, retaining the best assignment for each total servant Cost.
+function boardForms(members, equipment, support, settings, budget) {
+ let plans = new Map([[0, {priority:0, total:0, rows:[]}]]);
+ const better = (a,b) => a.priority > b.priority || (a.priority === b.priority && a.total > b.total);
+ for (const {servant, front, priority} of members) {
+  const choices = availableForms(servant, settings.costumes).map(form => ({
+   form, gain:gain(servant, form, equipment, support, settings, front)
+  }));
+  const next = new Map();
+  for (const [cost, plan] of plans) for (const choice of choices) {
+   const value = choice.gain.value, nextCost = cost + choice.form.cost;
+   const candidate = {priority:plan.priority + (priority ? value : 0), total:plan.total + value};
+   if (!next.has(nextCost) || better(candidate, next.get(nextCost))) {
+    const equal = choices.filter(c => c.gain.value === value && c.form.cost === choice.form.cost);
+    const stages = equal.filter(c => !c.form.key.startsWith('costume'));
+    const recommended = equal.length === choices.length ? [] : (stages.length ? stages : equal).map(c => c.form);
+    next.set(nextCost, {...candidate, rows:[...plan.rows, {...choice, recommended}]});
+   }
+  }
+  plans = next;
+ }
+ // An over-budget manual party still needs a preview showing its actual excess.
+ const limit = Math.max(budget, Math.min(...plans.keys()));
+ let best;
+ for (const [cost, plan] of [...plans].sort(([a],[b]) => a-b)) {
+  if (cost <= limit && (!best || better(plan,best))) best = plan;
+ }
+ return new Map(best.rows.map(row => [row.gain.id,row]));
+}
 const grandGroups={saber:['saber'],archer:['archer'],lancer:['lancer'],rider:['rider'],caster:['caster'],assassin:['assassin'],berserker:['berserker'],extra1:['ruler','avenger','moonCancer','shielder'],extra2:['alterEgo','foreigner','pretender','beast','beastEresh','unBeastOlgaMarie']};
 // Compare the borrowed slots jointly with the owned party. A pair can be
 // discarded only if another guarantees at least its points for every eligible form.
@@ -50,7 +84,7 @@ function solve(data, o, progress = () => {}) {
  const owned = new Set(o.owned);
  const classes = o.grandMode && o.grandMode !== 'off' && grandGroups[o.grandGroup];
  const forms = data.servants.filter(s => owned.has(s.id) && (!classes || classes.includes(s.class)))
-  .flatMap(s => s.variants);
+  .flatMap(s => availableForms(s, o.costumes));
  function choices(setting, mlb) {
   const cards = setting === 'auto' ? [null, ...data.ces] : [data.ces.find(c => c.id === +setting)];
   return cards.map(card => {
@@ -149,8 +183,7 @@ function solveParty(data,o,progress=()=>{}){
   const sup={...c,e:effect(c,o.supportRewardMlb),sourceLabel:'助战报酬槽 · '+c.name};support=support?[support,sup]:[sup];
  }
  let best=null,checked=0;const scale=o.objective==='target'?100000000:0;
- const variants=s=>o.forms[s.id]&&o.forms[s.id]!=='auto'?s.variants.filter(v=>v.key===o.forms[s.id]||v.rawKeys?.includes(o.forms[s.id])):s.variants.filter(v=>!v.key.startsWith('costume')||o.costumes);
- function options(s,ces,settings){let rows=[];for(const v of variants(s)){for(let front=0;front<=1;front++){if(front&&!F)continue;if(o.lockedFront?.[s.id]!==undefined&&!!front!==o.lockedFront[s.id])continue;let g=gain(s,v,ces,support,settings,!!front);rows.push({...g,score:g.value*(1+(originalLocked.includes(s.id)?scale:0))})}}return rows}
+ function options(s,ces,settings){let rows=[];for(const v of availableForms(s,o.costumes)){for(let front=0;front<=1;front++){if(front&&!F)continue;if(o.lockedFront?.[s.id]!==undefined&&!!front!==o.lockedFront[s.id])continue;let g=gain(s,v,ces,support,settings,!!front);rows.push({...g,score:g.value*(1+(originalLocked.includes(s.id)?scale:0))})}}return rows}
  function rewardFor(ces) {
   if (!extraSlot) return null;
   if (+o.grandReward > 0) return ces.find(c => c.id === +o.grandReward);
@@ -282,5 +315,5 @@ function solveParty(data,o,progress=()=>{}){
  }
  walk(0,required,required.reduce((a,c)=>a+c.cost,0));if(!best)throw Error('当前 Cost 下没有可行队伍。请减少必选项、降低预留费用或提高 Cost 上限。');return {...best,checked};
 }
-root.BondSolver={GUIDANCE_RATE,effect,matches,masterCost,gain,solve,grandGroups};if(typeof module!=='undefined')module.exports=root.BondSolver;
+root.BondSolver={GUIDANCE_RATE,effect,matches,masterCost,gain,solve,grandGroups,availableForms,boardForms};if(typeof module!=='undefined')module.exports=root.BondSolver;
 })(globalThis);

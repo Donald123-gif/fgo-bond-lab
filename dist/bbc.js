@@ -122,11 +122,12 @@ if (typeof document!=='undefined') {
   function card(id, mlb) {
    const c=getCE(id);return c ? {id:c.id,name:c.name,aliases:c.aliases || [],mlb:Boolean(mlb),level:state.ceLevels?.[id]||1} : null;
   }
+  const {rows}=boardPreview();
   const party=state.order.map((idx,pos)=>{
    const support=idx===5,slot=state.manualSlots[idx],active=support||idx<+conditions.count;
    const s=active?getSvt(support?state.supportServant:slot.servantId):null;
-   const chosen=s&&!support && (state.forms[s.id] && state.forms[s.id]!=='auto'?state.forms[s.id]:slot.autoForm);
-   const v=s?.variants.find(v=>v.key===chosen) || s?.variants[0];
+   const rowForm=!support && rows.get(s?.id);
+   const v=rowForm?.recommended?.length ? rowForm.form : null;
    const gear=active?ceAt(idx):{};
    const crown=grand && (support?grandSupport:!!s && s.id===+conditions.grandId);
    const rewardId=support?supportCeId('supportReward'):conditions.grandReward==='auto'?state.resolvedReward:+conditions.grandReward;

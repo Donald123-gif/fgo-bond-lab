@@ -15,10 +15,10 @@ const tiny={servants:[make(1,10,[]),make(2,1,[2821]),make(3,1,[])],ces:[ce]};
 let cfg={...opts,count:2,front:0,cost:14,owned:[1,2,3],locked:[1],ces:{1:{enabled:true,mlb:true,required:true}},forms:{},support:0};
 let rr=solve(tiny,cfg);assert.ok(rr.ces.includes(1));assert.ok(rr.team.some(s=>s.id===1));assert.equal(rr.cost,14);
 tiny.servants[0].variants.push({key:'ascension3',traits:[2821],cost:10});rr=solve(tiny,cfg);assert.equal(rr.team.find(s=>s.id===1).variant,'ascension3');
-rr=solve(tiny,{...cfg,forms:{1:'base'}});assert.equal(rr.team.find(s=>s.id===1).variant,'base');
+rr=solve(tiny,{...cfg,forms:{1:'base'}});assert.equal(rr.team.find(s=>s.id===1).variant,'ascension3');
 const teaCE=d.ces.find(c=>c.id===910),sv=make(1,1,[]);let gg=gain(sv,sv.variants[0],[],{...teaCE,e:teaCE.effects.find(e=>e.mlb)},{...cfg,base:1000,tea:1,extra:0},false);assert.equal(gg.value,1150);
 assert.ok(d.servants.every(s=>s.no>0));assert.equal(new Set(d.servants.map(s=>s.no)).size,d.servants.length);
-console.log('Additional tests passed: required CE/servant, shape selection and locking, support tea +15%, playable roster IDs.');
+console.log('Additional tests passed: required CE/servant, automatic forms with legacy pins, support tea +15%, playable roster IDs.');
 // Crown slots: one reward CE is free, the personal bond CE slot is never a
 // second generic bonus slot. Crown identity and class constraints are mandatory.
 const crownData={servants:[{...make(1,16,[300,303]),class:'saber'},{...make(2,3,[300,303]),class:'saber'},{...make(3,3,[300,303]),class:'caster'}],ces:[{id:1,name:'A',cost:12,effects:[{mlb:true,rate:10,supportRate:10,flat:0,clauses:[]}]},{id:2,name:'B',cost:5,effects:[{mlb:true,rate:0,supportRate:0,flat:50,clauses:[]}]}]};
@@ -39,6 +39,25 @@ const momiji=d.servants.find(s=>s.id===703700),nff=d.ces.find(c=>c.id===1949),ne
 const dinosaur=momiji.variants.find(v=>v.label==='第1阶段'),human=momiji.variants.find(v=>v.label.includes('第2阶段'));
 assert.equal(gain(momiji,dinosaur,[ne],null,{base:1000,extra:0,tea:1},false).value,1200);assert.equal(gain(momiji,human,[ne],null,{base:1000,extra:0,tea:1},false).value,1000);
 console.log('Real trait regression passed: Kijyo Koyo NFF +20% only in stage 1.');
+// Live preview uses the same bond rules even before clicking Calculate.
+const {boardForms} = require('./dist/solver.js');
+const previewOptions = {base:1000, tea:1, costumes:false};
+const previewMember = {servant:momiji, front:false};
+assert.deepEqual(boardForms([previewMember], [], [], previewOptions, 115).get(momiji.id).recommended, []);
+for (const [own, borrowed] of [[[ne], []], [[], [ne]]]) {
+ const row = boardForms([previewMember], own, borrowed, previewOptions, 115).get(momiji.id);
+ assert.deepEqual(row.recommended.map(v => v.label), ['第1阶段']);
+ assert.equal(row.gain.value, 1200);
+}
+const alternate = {key:'costume1',traits:[2821],cost:4};
+const variable = {...make(1,0,[]),variants:[{key:'base',cost:0,traits:[]},alternate]};
+const two = [1,2].map(id=>({servant:{...variable,id},front:false,priority:id===2}));
+for (const enabled of [false,true]) {
+ const plan=boardForms(two,[ne],[],{...previewOptions,costumes:enabled},4);
+ assert.equal(plan.get(1).gain.cost,0);
+ assert.equal(plan.get(2).gain.cost,enabled?4:0);
+ assert.equal(plan.get(2).recommended.length,enabled?1:0);
+}
 // A CE locked into a normal slot must never be moved into the free crown slot.
 cr=solve(crownData,{...co,cost:28,fixedNormalCes:[1],ces:{...co.ces,1:{...co.ces[1],required:true}}});assert.equal(cr.grandReward,2);assert.deepEqual(cr.ces,[1]);assert.equal(cr.cost,28);
 assert.throws(()=>solve(crownData,{...co,cost:28,grandReward:'1',fixedNormalCes:[1]}),/普通槽/);
@@ -62,7 +81,7 @@ for(let seed=0;seed<20;seed++){
 const {place}=require('./dist/placement.js');
 const fixedOpts={count:3,order:[0,5,1,2,3,4],locked:[1],reserveSlots:0,manualCombatSlots:[],manualSlots:[{servantId:0,ceId:99,ceLocked:true},{servantId:0,ceId:0},{servantId:1,servantLocked:true,ceId:0},{},{}]};
 const placed=place({team:[{id:2,front:true,variant:'base'},{id:3,front:true,variant:'base'},{id:1,front:false,variant:'ascension3'}],ces:[99,330]},fixedOpts);
-assert.equal(placed[2].servantId,1);assert.equal(placed[2].servantLocked,true);assert.equal(placed[0].ceId,99);assert.equal(placed[0].ceLocked,true);assert.equal(placed[2].autoForm,'ascension3');assert.equal(new Set(placed.slice(0,3).map(s=>s.servantId)).size,3);
+assert.equal(placed[2].servantId,1);assert.equal(placed[2].servantLocked,true);assert.equal(placed[0].ceId,99);assert.equal(placed[0].ceLocked,true);assert.ok(!('autoForm' in placed[2]));assert.equal(new Set(placed.slice(0,3).map(s=>s.servantId)).size,3);
 assert.throws(()=>solve(crownData,{...co,front:0,locked:[1],lockedFront:{1:true}}),/没有可行/);
 console.log('Position-lock tests passed: 20 constrained exhaustive comparisons, exact slot placement, independent CE lock, impossible front lock.');
 
@@ -292,7 +311,7 @@ for (const data of [cnCatalog,jpCatalog]) {
  assert.deepEqual(generated.round1_turn0_skill,[1,3]);
  assert.deepEqual(generated.assistEquip,cfg.assistEquip);
  const back=importBBC.convert(generated,data,bbcNames,BBC).state;
- assert.equal(back.manualSlots[0].ceId,330);assert.deepEqual(st.order,back.order);assert.deepEqual(st.inputs,back.inputs);
+ assert.ok(!('forms' in back));assert.equal(back.manualSlots[0].ceId,330);assert.deepEqual(st.order,back.order);assert.deepEqual(st.inputs,back.inputs);
  const moved=structuredClone(generated);
  [moved.servant_0_name,moved.servant_5_name]=[moved.servant_5_name,moved.servant_0_name];
  moved.assistEquip=['星恶',null,null];

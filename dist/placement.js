@@ -1,7 +1,7 @@
 (function(root){
 function place(r,o){
  const slots=Array.from({length:5},()=>({servantId:0,ceId:0,autoServant:true,autoCE:true})),used=new Set(),position=i=>o.order.indexOf(i),manual=o.manualSlots||[];
- function put(i,g){slots[i]={...slots[i],servantId:g.id,autoForm:g.variant,autoServant:!o.locked.includes(g.id),servantLocked:!!manual[i]?.servantLocked};used.add(g.id)}
+ function put(i,g){slots[i]={...slots[i],servantId:g.id,autoServant:!o.locked.includes(g.id),servantLocked:!!manual[i]?.servantLocked};used.add(g.id)}
  for(let i=0;i<o.count;i++)if(manual[i]?.servantLocked&&manual[i].servantId){const g=r.team.find(g=>g.id===manual[i].servantId);if(!g||g.front!==(position(i)<3))throw Error('锁定从者的位置与计算结果不一致。');put(i,g)}
  for(let i=0;i<o.count;i++)if(!slots[i].servantId){const g=r.team.find(g=>!used.has(g.id)&&g.front===(position(i)<3));if(!g)throw Error('没有可回填当前前后排的从者。');put(i,g)}
  const assigned=new Set(),required=new Set(manual.map(s=>s.ceId).filter(Boolean));
