@@ -178,7 +178,42 @@ h1 span { color: var(--gold-light); }
 .slot-bond { display: flex; flex-direction: column; margin-top: 10px; padding: 8px 9px; border: 1px solid #3a4c61; border-top-color: #a88a4b; background: linear-gradient(#020611, #0b182a); box-shadow: inset 0 3px 8px #000b, 0 1px #b3cee51a; }
 .slot-bond b { color: var(--gold-light); font-size: 23px; line-height: 1.25; font-weight: 700; text-shadow: 0 0 12px #d9b45b30; }
 .slot-bond small { margin-top: 4px; color: #8de6f4; font-size: 9px; }
-.board-form { margin-top: 7px; color: #a7bed7; font-size: 9px; line-height: 1.75; }
+.board-form {
+  margin: 3px 0 6px;
+  border: 1px solid #efcd7b;
+  border-radius: 2px;
+  background: #101d30;
+  box-shadow: 0 2px 7px #0007;
+}
+.board-form > summary {
+  position: relative;
+  display: grid;
+  align-content: center;
+  gap: 2px;
+  min-height: 48px;
+  padding: 5px 22px 6px 9px;
+  list-style: none;
+  color: #21180a;
+  background: linear-gradient(110deg, #fff1bd, #edcd83 60%, #d8ad5e);
+}
+.board-form > summary::-webkit-details-marker { display: none; }
+.board-form > summary::after {
+  content: '';
+  position: absolute;
+  right: 10px;
+  top: calc(50% - 5px);
+  width: 7px;
+  height: 7px;
+  border: solid currentColor;
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+}
+.board-form[open] > summary::after { top: calc(50% - 1px); transform: rotate(225deg); }
+.form-caption { font-size: 12px; font-weight: 650; line-height: 1.25; letter-spacing: .08em; }
+.board-form strong { font-size: 18px; font-weight: 750; line-height: 1.25; overflow-wrap: anywhere; }
+.form-reasons { padding: 7px 9px; color: var(--text-main); font-size: 13px; line-height: 1.6; overflow-wrap: anywhere; }
+.form-reasons p { margin: 0; }
+.form-reasons p + p { margin-top: 5px; }
 .form-details { margin-top: 8px; color: var(--text-muted); font-size: 10px; }
 .form-details summary { color: #e5c985; }
 .bond-details ul { margin: 4px 0; padding-inline-start: 1.3em; overflow-wrap: anywhere; }
@@ -490,7 +525,7 @@ dialog #toast { position: absolute; }
   .mobile-row-links { display: flex; gap: 4px; }
   .mobile-row-links button { min-height: 44px; font-size: 12px; padding-inline: 9px; }
   .servant-slot .card-name { font-size: 14px; }
-  .equipment-label, .slot-bond small, .ce-numbers small, .board-form { font-size: 11px; }
+  .equipment-label, .slot-bond small, .ce-numbers small { font-size: 11px; }
   .ce-numbers .mlb, .ce-numbers .unbroken { font-size: 10px; }
   .mobile-board-tools { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 4px 0 8px; }
   #touchHint { font-size: 12px; color: #becfe2; }

@@ -57,7 +57,11 @@ function updateBoardTotals({rows,settings:o,equipmentCost,effects}){
    return [`<p>${esc(c.sourceLabel||c.name)} · 生效：${forms.filter(applies).map(v=>esc(v.label)).join('、')}</p>`];
   });
   if(forms.some(v=>v.cost!==form.cost))reasons.push(`<p>推荐形态占用 COST ${form.cost}。</p>`);
-  el.insertAdjacentHTML('beforeend',`<div class="board-form">推荐灵基 · ${esc(labels)}</div><details class="form-details"><summary>推荐依据</summary>${reasons.join('')}</details>`);
+  el.querySelector('.servant-slot').insertAdjacentHTML('afterend',`
+   <details class="board-form">
+    <summary><span class="form-caption">推荐灵基</span><strong>${esc(labels)}</strong></summary>
+    <div class="form-reasons">${reasons.join('')}</div>
+   </details>`);
  }
  $('fixedCost').textContent=`COST ${cost} / ${$('cost').value}`;$('fixedCost').classList.toggle('over-cost',cost>+$('cost').value);
  $('resultBody').innerHTML=`<div><small>队伍 COST</small><b class="${cost>+$('cost').value?'over-cost':''}">${cost}<em> / ${$('cost').value}</em></b></div><div><small>${number<+$('count').value?'已选成员':'全队'}牵绊 / 次</small><b>${total.toLocaleString()}</b></div><div><small>成员效果加成${guides?'（含绊15 +'+guides*BondSolver.GUIDANCE_RATE+'%）':''}</small><b>${rates.length?Math.min(...rates)+'–'+Math.max(...rates):0}%</b></div><div><small>编队</small><b>${number} + 1<em> 助战</em></b></div>`;
