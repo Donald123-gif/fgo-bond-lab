@@ -40,6 +40,50 @@ function boardPreview(){
  const rows = BondSolver.boardForms(members,effects,support,settings,+$('cost').value-equipmentCost);
  return {rows,settings,equipmentCost,effects:[...effects,...support]};
 }
+// Game traits that can vary between battle forms in the regional snapshots.
+const stageTraitNames = {
+ 1:'男性',2:'女性',3:'性别不明',2001:'人型',2005:'猛兽',2008:'天地乖离特攻对象',
+ 2011:'天或地之力的从者',2037:'天或地之力的从者（除拟似、亚从者）',2076:'超巨大',2113:'王',
+ 2114:'希腊神话系男性',2356:'女性外貌',2466:'阿尔戈号相关者',2631:'人科',2632:'魔兽型',
+ 2654:'活在当下',2666:'巨人',2667:'孩童',2781:'机械',2795:'圆桌骑士',2797:'神灵',
+ 2821:'兽科',2835:'猪化无效',2838:'夏日模式',2847:'浮游',2848:'制造障碍者',2849:'守护者',
+ 2850:'持有女神变生',2851:'拥有天之力的从者',2881:'复数从者',2919:'兔子',2924:'可在宇宙中飞行'
+};
+const alignmentNames = {300:'秩序',301:'混沌',302:'中立',303:'善',304:'恶',305:'中庸',308:'夏'};
+function showFormInfo(el,s,forms,result) {
+ const recommended=result?.recommended || [];
+ const varies=id=>forms.some(v=>v.traits.includes(id)) && forms.some(v=>!v.traits.includes(id));
+ const alignmentVaries=Object.keys(alignmentNames).some(id=>varies(+id));
+ const differingTraits=Object.keys(stageTraitNames).map(Number).filter(varies);
+ const costVaries=forms.some(v=>v.cost!==forms[0].cost);
+ if(!recommended.length && !alignmentVaries && !differingTraits.length && !costVaries)return;
+ const stageLabel=v=>v.label.replace('（特性相同）','');
+ const title=recommended.length?'推荐灵基':'灵基差异';
+ const label=recommended.length?recommended.map(stageLabel).join(' / '):result?'任一阶段':'助战阶段';
+ const reasons=[];
+ if(!result)reasons.push('助战自身不计入本队牵绊，以下为各阶段资料。');
+ else if(!recommended.length)reasons.push('在当前编队中，各阶段的牵绊收益与 COST 相同。');
+ for(const c of result?.effects || []) {
+  const active=forms.filter(v=>BondSolver.matches(v.traits,c.e));
+  if(active.length && active.length<forms.length)
+   reasons.push((c.sourceLabel||c.name)+' · 生效：'+active.map(stageLabel).join('、'));
+ }
+ for(const v of forms) {
+  const info=[];
+  if(alignmentVaries)info.push(Object.keys(alignmentNames).filter(id=>v.traits.includes(+id)).map(id=>alignmentNames[id]).join('·'));
+  info.push(...differingTraits.filter(id=>v.traits.includes(id)).map(id=>stageTraitNames[id]));
+  if(costVaries)info.push('COST '+v.cost);
+  if(alignmentVaries || differingTraits.length || costVaries) {
+   const name=v.name!==s.name?'（'+v.name+'）':'';
+   reasons.push(stageLabel(v)+name+'：'+(info.filter(Boolean).join('、') || '无上述特性'));
+  }
+ }
+ el.querySelector('.servant-slot').insertAdjacentHTML('afterend',`
+  <details class="board-form">
+   <summary><span class="form-caption">${title}</span><strong>${esc(label)}</strong></summary>
+   <div class="form-reasons">${reasons.map(reason=>'<p>'+esc(reason)+'</p>').join('')}</div>
+  </details>`);
+}
 function updateBoardTotals({rows,settings:o,equipmentCost,effects}){
  let cost=equipmentCost,total=0,number=rows.size,rates=[];
  const guides=o.guides;
@@ -48,21 +92,10 @@ function updateBoardTotals({rows,settings:o,equipmentCost,effects}){
   const el=$('partyGrid').querySelector(`[data-member="${idx}"]`);
   cost+=form.cost;total+=g.value;rates.push(g.rate);
   el.insertAdjacentHTML('beforeend',`<div class="slot-bond"><b>${g.value.toLocaleString()}</b><small>站位 +${g.positionRate}% · 效果 +${g.rate}%${g.flat?' · +'+g.flat+' 点':''}</small></div>${bondDetails(g,o,state.maxed.includes(id))}`);
-  if (!recommended.length) continue;
-  const labels=recommended.map(v=>v.label.replace('（特性相同）','')).join(' / ');
-  const forms=BondSolver.availableForms(s,o.costumes);
-  const reasons=effects.flatMap(c=>{
-   const applies=v=>BondSolver.matches(v.traits,c.e);
-   if(forms.every(v=>applies(v)===applies(form)))return [];
-   return [`<p>${esc(c.sourceLabel||c.name)} · 生效：${forms.filter(applies).map(v=>esc(v.label)).join('、')}</p>`];
-  });
-  if(forms.some(v=>v.cost!==form.cost))reasons.push(`<p>推荐形态占用 COST ${form.cost}。</p>`);
-  el.querySelector('.servant-slot').insertAdjacentHTML('afterend',`
-   <details class="board-form">
-    <summary><span class="form-caption">推荐灵基</span><strong>${esc(labels)}</strong></summary>
-    <div class="form-reasons">${reasons.join('')}</div>
-   </details>`);
+  showFormInfo(el,s,BondSolver.availableForms(s,o.costumes),{recommended,effects});
  }
+ const supportServant=getSvt(state.supportServant);
+ if(supportServant)showFormInfo($('partyGrid').querySelector('[data-member="5"]'),supportServant,BondSolver.availableForms(supportServant,false));
  $('fixedCost').textContent=`COST ${cost} / ${$('cost').value}`;$('fixedCost').classList.toggle('over-cost',cost>+$('cost').value);
  $('resultBody').innerHTML=`<div><small>队伍 COST</small><b class="${cost>+$('cost').value?'over-cost':''}">${cost}<em> / ${$('cost').value}</em></b></div><div><small>${number<+$('count').value?'已选成员':'全队'}牵绊 / 次</small><b>${total.toLocaleString()}</b></div><div><small>成员效果加成${guides?'（含绊15 +'+guides*BondSolver.GUIDANCE_RATE+'%）':''}</small><b>${rates.length?Math.min(...rates)+'–'+Math.max(...rates):0}%</b></div><div><small>编队</small><b>${number} + 1<em> 助战</em></b></div>`;
 }
