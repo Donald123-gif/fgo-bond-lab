@@ -58,11 +58,14 @@ function showFormInfo(el,s,forms,result) {
  const costVaries=forms.some(v=>v.cost!==forms[0].cost);
  if(!recommended.length && !alignmentVaries && !differingTraits.length && !costVaries)return;
  const stageLabel=v=>v.label.replace('（特性相同）','');
- const title=recommended.length?'推荐灵基':'灵基差异';
- const label=recommended.length?recommended.map(stageLabel).join(' / '):result?'任一阶段':'助战阶段';
+ // Both lists retain catalog order: ascensions first, then unlocked costumes.
+ const choice=recommended[0] || forms[0];
+ const label=choice.key.startsWith('costume') ? stageLabel(choice) : stageLabel(choice).split(' / ')[0];
  const reasons=[];
- if(!result)reasons.push('助战自身不计入本队牵绊，以下为各阶段资料。');
- else if(!recommended.length)reasons.push('在当前编队中，各阶段的牵绊收益与 COST 相同。');
+ if(!result)reasons.push('助战自身不计入本队牵绊，默认推荐第一阶段。');
+ else if(!recommended.length)reasons.push('在当前编队中，各阶段的牵绊收益与 COST 相同，默认推荐第一阶段。');
+ else if(recommended.length>1 || label!==stageLabel(choice))
+  reasons.push('同等收益与 COST 的可选形态：'+recommended.map(stageLabel).join('、')+'。按阶段顺序显示首选。');
  for(const c of result?.effects || []) {
   const active=forms.filter(v=>BondSolver.matches(v.traits,c.e));
   if(active.length && active.length<forms.length)
@@ -80,7 +83,7 @@ function showFormInfo(el,s,forms,result) {
  }
  el.querySelector('.servant-slot').insertAdjacentHTML('afterend',`
   <details class="board-form">
-   <summary><span class="form-caption">${title}</span><strong>${esc(label)}</strong></summary>
+   <summary><span class="form-caption">推荐灵基</span><strong>${esc(label)}</strong></summary>
    <div class="form-reasons">${reasons.map(reason=>'<p>'+esc(reason)+'</p>').join('')}</div>
   </details>`);
 }
